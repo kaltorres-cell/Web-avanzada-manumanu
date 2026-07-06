@@ -1,0 +1,21 @@
+PASOS PARA EJECUTAR EL PROYECTO EN WINDOWS
+
+1) Abrir una terminal en la carpeta principal del proyecto:
+   npm install
+
+2) Entrar al backend:
+   cd backend
+   npm install
+   copy .env.example .env
+   npm run seed
+   npm run dev
+
+3) Abrir otra terminal en la carpeta principal del proyecto:
+   npm start
+
+4) Abrir en el navegador:
+   http://localhost:4200
+
+ADMIN DE PRUEBA:
+Correo: admin@manumanu.com
+Contraseña: Admin12345

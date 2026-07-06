@@ -1,0 +1,95 @@
+<!-- ========== PANTALLA DE BIENVENIDA ========== -->
+<section class="hero-section" [class.hide]="!heroVisible()">
+  <div class="hero-background-swiper swiper">
+    <div class="swiper-wrapper">
+      <div class="swiper-slide" *ngFor="let img of heroImages">
+        <img [src]="img" alt="Manu Manu" (error)="onHeroImgError($event)">
+      </div>
+    </div>
+  </div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-logo">
+      <img [src]="logoUrl()" alt="Manu Manu" (error)="onLogoError($event)">
+    </div>
+    <div class="hero-subtitle">✦ ARTESANÍA PREMIUM ✦</div>
+    <div class="hero-title-small">KAREN ALEJANDRA</div>
+    <div class="hero-title-large">MANU MANU</div>
+    <div class="hero-description">Regalos hechos a mano con amor y dedicación</div>
+  </div>
+</section>
+
+<!-- ========== PANTALLA DE LOGIN ========== -->
+<section class="login-section" [class.active]="loginVisible()">
+  <div class="login-container">
+
+    <!-- IZQUIERDA -->
+    <div class="login-left">
+      <div class="login-carousel-swiper swiper">
+        <div class="swiper-wrapper">
+          <div class="swiper-slide" *ngFor="let img of heroImages">
+            <img [src]="img" alt="Manu Manu" (error)="onHeroImgError($event)">
+          </div>
+        </div>
+      </div>
+      <div class="login-carousel-overlay"></div>
+      <div class="login-left-content">
+        <div class="logo-large">
+          <img [src]="logoUrl()" alt="Logo" (error)="onLogoError($event)">
+        </div>
+        <h2>Manu Manu</h2>
+        <p>Regalos Artesanales Premium</p>
+      </div>
+    </div>
+
+    <!-- DERECHA -->
+    <div class="login-right">
+
+      <!-- LOGIN -->
+      <div *ngIf="activeForm() === 'login'">
+        <div class="form-title">✨ Bienvenido/a ✨</div>
+        <input type="text" class="input-field" placeholder="Correo electrónico"
+               [(ngModel)]="loginUsername" (keyup.enter)="onEnterKey()">
+        <input type="password" class="input-field" placeholder="Contraseña"
+               [(ngModel)]="loginPassword" (keyup.enter)="onEnterKey()">
+        <button class="btn-primary" (click)="doLogin()">Ingresar</button>
+        <div class="divider"></div>
+        <button class="btn-outline" (click)="showForm('register')">📝 Crear cuenta nueva</button>
+        <div class="text-center mt-3">
+          <span class="link-text" (click)="showForm('changePassword')">¿Olvidaste tu contraseña?</span>
+        </div>
+      </div>
+
+      <!-- REGISTRO -->
+      <div *ngIf="activeForm() === 'register'">
+        <div class="form-title">📝 Registrarse</div>
+        <input type="text" class="input-field" placeholder="Usuario"
+               [(ngModel)]="regUsername" (keyup.enter)="onEnterKey()">
+        <input type="email" class="input-field" placeholder="Correo electrónico"
+               [(ngModel)]="regEmail" (keyup.enter)="onEnterKey()">
+        <input type="password" class="input-field" placeholder="Contraseña (mínimo 6 caracteres)"
+               [(ngModel)]="regPassword" (keyup.enter)="onEnterKey()">
+        <button class="btn-primary" (click)="doRegister()">🎉 Registrarse</button>
+        <div class="text-center mt-3">
+          <span class="link-text" (click)="showForm('login')">← Volver al inicio</span>
+        </div>
+      </div>
+
+      <!-- CAMBIAR CONTRASEÑA -->
+      <div *ngIf="activeForm() === 'changePassword'">
+        <div class="form-title">🔄 Cambiar contraseña</div>
+        <input type="text" class="input-field" placeholder="Usuario"
+               [(ngModel)]="changeUsername" (keyup.enter)="onEnterKey()">
+        <input type="email" class="input-field" placeholder="Correo registrado"
+               [(ngModel)]="changeEmail" (keyup.enter)="onEnterKey()">
+        <input type="password" class="input-field" placeholder="Nueva contraseña"
+               [(ngModel)]="newPassword" (keyup.enter)="onEnterKey()">
+        <button class="btn-primary" (click)="doChangePassword()">Actualizar contraseña</button>
+        <div class="text-center mt-3">
+          <span class="link-text" (click)="showForm('login')">← Volver al inicio</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>

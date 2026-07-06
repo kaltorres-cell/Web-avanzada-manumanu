@@ -1,0 +1,795 @@
+<!-- ===== FRANJA DE ANUNCIO (estilo Sorvo) ===== -->
+<div class="announcement-bar">
+  <span>{{ announcementText }}</span>
+  <button *ngIf="isAdmin" class="announcement-edit-btn" (click)="openAnnouncementModal()" title="Editar anuncio">✏️</button>
+</div>
+
+<header class="sticky top-0 z-50 header-bar">
+  <div class="header-inner">
+
+    <div class="flex items-center gap-3 flex-shrink-0 cursor-pointer" (click)="goToHome()">
+      <div class="logo-circle">
+        <img [src]="logoUrl" alt="Logo" (error)="onImgError($event)">
+      </div>
+      <div class="hidden sm:block">
+        <h1 class="text-xl font-bold gradient-text" style="font-family:'Playfair Display',serif">Manu Manu</h1>
+        <p class="text-brand-xs">ARTESANÍA PREMIUM</p>
+      </div>
+    </div>
+
+    <div class="search-container">
+      <span class="search-icon">🔍</span>
+      <input type="text" class="search-input" placeholder="Buscar: resina, día de la madre, rosa..."
+             [value]="searchTerm()" (input)="onSearch($any($event.target).value)">
+      <span *ngIf="searchTerm()" class="search-clear" (click)="clearSearch()">✕</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div class="user-info-bar hidden lg:flex">
+        <span class="user-name">{{ currentUser()?.username }}</span>
+        <button class="logout-btn" (click)="logout()">Salir</button>
+      </div>
+
+      <button class="menu-btn lg:hidden" (click)="mobileMenuOpen.set(true)">☰</button>
+
+      <button class="btn-primary px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1" (click)="openWhatsApp()">
+        💬 <span class="hidden sm:inline">WhatsApp</span>
+      </button>
+    </div>
+
+  </div>
+</header>
+
+
+<!-- MENÚ MOBILE -->
+<div class="mobile-menu-overlay" [class.open]="mobileMenuOpen()" (click)="mobileMenuOpen.set(false)"></div>
+<nav class="mobile-menu" [class.open]="mobileMenuOpen()">
+  <div class="p-5 border-b border-pink-100">
+    <div class="flex justify-between items-center mb-3">
+      <h2 class="text-xl font-bold gradient-text">Menú</h2>
+      <button class="p-2" (click)="mobileMenuOpen.set(false)">✕</button>
+    </div>
+    <div class="p-2 rounded-xl bg-pink-50 text-center">
+      <span class="font-bold text-pink-600 text-sm">{{ currentUser()?.username }}</span>
+      <button class="logout-btn w-full mt-2 text-sm" (click)="logout()">Cerrar Sesión</button>
+    </div>
+  </div>
+  <nav class="p-5 space-y-2">
+    <button class="menu-nav-btn" (click)="goToHome()">🏠 Inicio</button>
+    <p class="menu-section-label">CATEGORÍAS</p>
+    <button class="menu-nav-btn" *ngFor="let cat of productService.fixedCategories; trackBy: trackByCategory"
+            (click)="openCategory(cat)">
+      {{ getCategoryIcon(cat) }} {{ cat }}
+    </button>
+    <button class="menu-nav-btn" *ngFor="let cat of dynamicCategories; trackBy: trackByCategory"
+            (click)="openCategory(cat)">
+      🏷️ {{ cat }}
+    </button>
+    <button *ngIf="isAdmin" class="menu-nav-btn mt-2 border-t pt-3" (click)="goToAdmin()">⚙️ Panel Admin</button>
+  </nav>
+</nav>
+
+<!-- ===== LAYOUT ===== -->
+<div class="layout-with-sidebar">
+
+  <!-- SIDEBAR DESKTOP -->
+  <aside class="sidebar" [class.collapsed]="sidebarCollapsed()" id="sidebar">
+    <button class="sidebar-toggle" (click)="sidebarCollapsed.set(!sidebarCollapsed())">◀</button>
+
+    <div class="sidebar-section">
+      <button class="sidebar-home-btn" [class.active]="activePage() === 'home'" (click)="goToHome()">
+        <span>🏠</span><span>Inicio</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-title">
+        <span>📂</span><span>CATEGORÍAS</span>
+      </div>
+      <div class="sidebar-category-list">
+        <button class="sidebar-item" [class.active]="currentCategory() === cat"
+                *ngFor="let cat of productService.fixedCategories; trackBy: trackByCategory"
+                (click)="openCategory(cat)">
+          <span>{{ getCategoryIcon(cat) }}</span><span>{{ cat }}</span>
+        </button>
+        <ng-container *ngIf="dynamicCategories.length > 0">
+          <div class="sidebar-item dynamic-cat-item" [class.active]="currentCategory() === cat"
+               *ngFor="let cat of dynamicCategories; trackBy: trackByCategory">
+            <button class="sidebar-item-link" (click)="openCategory(cat)">🏷️ {{ cat }}</button>
+            <button *ngIf="isAdmin" class="delete-cat-btn" (click)="deleteCategory(cat)">🗑️</button>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="logout-sidebar-btn" (click)="logout()">🚪 <span>Cerrar Sesión</span></button>
+    </div>
+  </aside>
+
+  <!-- CONTENIDO -->
+  <div class="main-content">
+
+    <!-- ============ PANTALLA: HOME ============ -->
+    <main *ngIf="activePage() === 'home'">
+      <div class="content-wrapper">
+
+        <!-- Carrusel -->
+        <div class="promo-swiper-container">
+          <div class="promo-swiper swiper">
+            <div class="swiper-wrapper">
+              <div class="swiper-slide" *ngFor="let slide of slides; trackBy: trackByIndex"
+                   (click)="openWhatsApp(slide.linkProduct)">
+                <div class="slide-image-container">
+                  <img [src]="slide.image" (error)="onImgError($event)">
+                  <div class="slide-hover-overlay">
+                    <h4>Promoción</h4><p>{{ slide.text }}</p>
+                    <span class="overlay-price">¡Aprovecha!</span>
+                  </div>
+                </div>
+                <div class="slide-caption">{{ slide.text }}</div>
+              </div>
+            </div>
+            <div class="swiper-button-next"></div>
+            <div class="swiper-button-prev"></div>
+            <div class="swiper-pagination"></div>
+          </div>
+        </div>
+
+        <!-- COMBOS Y PROMOCIONES - estilo Sorvo: tarjetas + banner lateral -->
+        <section id="promociones" class="py-4">
+
+          <div *ngIf="combos.length === 0" class="empty-cat-msg">
+            ✨ No hay promociones activas por el momento.
+            <span *ngIf="isAdmin"> ¡Agrega una desde el panel admin!</span>
+          </div>
+
+          <div class="sorvo-promo-layout" *ngIf="combos.length > 0">
+
+            <!-- Carrusel horizontal de tarjetas tipo producto - se desplaza solo -->
+            <div class="sorvo-cards-scroll" #cardsScroll
+                 (mouseenter)="pauseCardsScroll()" (mouseleave)="resumeCardsScroll()"
+                 (touchstart)="pauseCardsScroll()" (touchend)="resumeCardsScroll()">
+              <div class="sorvo-product-card" *ngFor="let combo of combos; trackBy: trackByCombo">
+                <span class="sorvo-availability-badge" title="Disponible">✓</span>
+                <div class="sorvo-card-image">
+                  <img [src]="combo.image" (error)="onImgError($event)">
+                </div>
+                <div class="sorvo-card-body">
+                  <p class="sorvo-card-brand">{{ combo.brand || 'Manu Manu' }}</p>
+                  <h3 class="sorvo-card-name">{{ combo.name }}</h3>
+                  <div class="sorvo-card-prices">
+                    <span class="sorvo-price-main">{{ combo.price }}</span>
+                    <span *ngIf="combo.specialPrice" class="sorvo-price-special">
+                      PRECIO SOCIOS <strong>{{ combo.specialPrice }}</strong>
+                    </span>
+                  </div>
+                  <div *ngIf="isAdmin" class="admin-button-group mt-2">
+                    <button class="btn-edit-small" (click)="openEditComboModal(combo)">✏️ Editar</button>
+                    <button class="btn-delete-small" (click)="deleteCombo(combo.id)">🗑️</button>
+                  </div>
+                  <button *ngIf="!isAdmin" class="sorvo-add-btn"
+                          (click)="openWhatsApp(combo.name)">{{ combo.buttonLabel }}</button>
+                </div>
+              </div>
+
+              <!-- Tarjeta agregar (solo admin) al final del scroll -->
+              <button *ngIf="isAdmin" class="sorvo-add-promo-card" (click)="openAddComboModal()">
+                <span class="sorvo-add-promo-icon">➕</span>
+                <span>Agregar Promoción</span>
+              </button>
+            </div>
+
+            <!-- Banner destacado lateral - carrusel con movimiento lateral real -->
+            <div class="sorvo-side-banner" *ngIf="banners.length > 0">
+              <div class="sorvo-banner-track" [style.transform]="'translateX(-' + (currentBannerIndex() * 100) + '%)'">
+                <div class="sorvo-banner-slide" *ngFor="let b of banners; trackBy: trackByBanner">
+                  <img [src]="b.image" (error)="onImgError($event)">
+                  <div class="sorvo-banner-overlay"></div>
+                  <div class="sorvo-banner-content">
+                    <h2>{{ b.title }}</h2>
+                    <button class="sorvo-banner-btn">{{ b.buttonLabel }}</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Flechas de navegación (solo si hay más de 1 banner) -->
+              <button *ngIf="banners.length > 1" class="sorvo-banner-arrow sorvo-banner-arrow-left"
+                      (click)="prevBanner()">‹</button>
+              <button *ngIf="banners.length > 1" class="sorvo-banner-arrow sorvo-banner-arrow-right"
+                      (click)="nextBanner()">›</button>
+
+              <!-- Puntos indicadores -->
+              <div class="sorvo-banner-dots" *ngIf="banners.length > 1">
+                <span *ngFor="let b of banners; let i = index" class="sorvo-banner-dot"
+                      [class.active]="i === currentBannerIndex()"
+                      (click)="goToBannerIndex(i)"></span>
+              </div>
+
+              <!-- Controles admin -->
+              <div *ngIf="isAdmin && currentBanner" class="sorvo-banner-admin-controls">
+                <button class="sorvo-banner-edit-btn" (click)="openBannerModal(currentBanner!)">✏️ Editar</button>
+                <button class="sorvo-banner-delete-btn" (click)="deleteBanner(currentBanner!.id)">🗑️</button>
+                <button class="sorvo-banner-add-btn" (click)="openAddBannerModal()">➕ Nuevo</button>
+              </div>
+            </div>
+
+            <!-- Estado vacío del banner (solo admin ve botón agregar) -->
+            <div class="sorvo-side-banner sorvo-banner-empty" *ngIf="banners.length === 0">
+              <p>No hay banners destacados.</p>
+              <button *ngIf="isAdmin" class="btn-success px-4 py-2 rounded-lg text-sm mt-3"
+                      (click)="openAddBannerModal()">➕ Agregar Banner</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="divider my-5"></div>
+
+        <!-- GRID DE CATEGORÍAS (tarjetas, no scroll de productos) -->
+        <section id="catalogo" class="py-4">
+          <div class="mb-6 text-center">
+            <div class="badge mb-2">CATÁLOGO</div>
+            <h2 class="section-title mb-2">Explora por Categoría</h2>
+            <p class="text-sm text-gray-600">Selecciona una categoría para ver todos sus productos</p>
+          </div>
+
+          <div class="category-cards-grid">
+            <div class="category-card" *ngFor="let cat of productService.fixedCategories; trackBy: trackByCategory"
+                 (click)="openCategory(cat)">
+              <div class="category-card-icon">{{ getCategoryIcon(cat) }}</div>
+              <h3 class="category-card-title">{{ cat }}</h3>
+              <p class="category-card-count">{{ getProductsForCategory(cat).length }} productos</p>
+              <span class="category-card-arrow">Ver productos →</span>
+            </div>
+
+            <div class="category-card dynamic" *ngFor="let cat of dynamicCategories; trackBy: trackByCategory"
+                 (click)="openCategory(cat)">
+              <div class="category-card-icon">🏷️</div>
+              <h3 class="category-card-title">{{ cat }}</h3>
+              <p class="category-card-count">{{ getProductsForCategory(cat).length }} productos</p>
+              <span class="category-card-arrow">Ver productos →</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ============ PANTALLA: CATEGORÍA INDIVIDUAL (estilo Sorvo) ============ -->
+    <main *ngIf="activePage() === 'category' && currentCategory()">
+      <div class="content-wrapper">
+
+        <!-- Breadcrumb / volver -->
+        <div class="category-breadcrumb">
+          <button class="breadcrumb-back" (click)="goToHome()">← Inicio</button>
+          <span class="breadcrumb-sep">/</span>
+          <span class="breadcrumb-current">{{ currentCategory() }}</span>
+        </div>
+
+        <div class="category-page-header">
+          <h2 class="section-title">{{ getCategoryIcon(currentCategory()!) }} {{ currentCategory() }}</h2>
+          <p class="text-sm text-gray-600 mt-1">{{ getProductsForCategory(currentCategory()!).length }} productos disponibles</p>
+        </div>
+
+        <!-- Grid de productos de la categoría -->
+        <div class="products-grid mt-5">
+          <div class="product-card"
+               *ngFor="let product of getProductsForCategory(currentCategory()!); trackBy: trackByProduct">
+            <div class="product-image-container">
+              <img [src]="product.image" (error)="onImgError($event)">
+              <div class="image-overlay">
+                <h4>{{ product.name }}</h4>
+                <p>{{ product.description }}</p>
+                <span class="overlay-price">${{ formatPrice(product.price) }}</span>
+              </div>
+            </div>
+            <div class="card-content">
+              <h3>{{ product.name }}</h3>
+              <p>{{ product.description.length > 60 ? product.description.substring(0,60) + '...' : product.description }}</p>
+              <div class="price-tag">${{ formatPrice(product.price) }}</div>
+              <div *ngIf="isAdmin" class="admin-button-group mt-2">
+                <button class="btn-edit-small" (click)="openEditModal(product.id, currentCategory()!)">✏️ Editar</button>
+                <button class="btn-delete-small" (click)="deleteProduct(product.id, currentCategory()!)">🗑️ Eliminar</button>
+              </div>
+              <button *ngIf="!isAdmin" class="btn-primary w-full mt-auto rounded-full py-2 text-sm"
+        (click)="addToCart(product, currentCategory()!)">🛒 Agregar al carrito
+          </button>
+            </div>
+          </div>
+          
+
+          <div *ngIf="getProductsForCategory(currentCategory()!).length === 0" class="empty-cat-msg full-width">
+            ✨ No hay productos en esta categoría todavía.
+            <span *ngIf="isAdmin"> ¡Agrega uno con el botón +!</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ============ PANTALLA: ADMIN ============ -->
+    <section *ngIf="activePage() === 'admin'" class="admin-page">
+      <div class="content-wrapper">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <div class="badge mb-2">PANEL ADMIN</div>
+            <h2 class="section-title text-2xl">Gestión</h2>
+          </div>
+          <button class="btn-primary px-4 py-2 rounded-lg text-sm" (click)="goToStore()">← Volver</button>
+        </div>
+
+        <!-- Logo -->
+        <div class="luxury-card p-4 mb-5">
+          <h3 class="text-base font-bold gradient-text mb-3">🖼️ Logo de la tienda</h3>
+          <div class="flex flex-col items-center text-center">
+            <div class="logo-preview mb-3">
+              <img [src]="logoUrl" alt="Logo" (error)="onImgError($event)">
+            </div>
+            <label class="btn-primary px-4 py-2 rounded-lg text-sm cursor-pointer inline-block">
+              📸 Subir Logo
+              <input type="file" accept="image/*" style="display:none" (change)="onLogoUpload($event)">
+            </label>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-2 gap-4 mb-5">
+          <div class="luxury-card p-4">
+            <p class="text-xs font-semibold text-gray-500 mb-1">PRODUCTOS</p>
+            <p class="text-2xl font-bold gradient-text">{{ totalProducts }}</p>
+          </div>
+          <div class="luxury-card p-4">
+            <p class="text-xs font-semibold text-gray-500 mb-1">PROMOCIONES</p>
+            <p class="text-2xl font-bold" style="color:#10b981">{{ combos.length }}</p>
+          </div>
+        </div>
+
+        <!-- Slides -->
+        <div class="luxury-card p-4 mb-5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-bold gradient-text">🖼️ Administrar Carrusel</h3>
+            <button class="btn-success px-3 py-1.5 rounded-lg text-xs" (click)="openAddSlideModal()">➕ Nuevo Slide</button>
+          </div>
+          <div class="space-y-2">
+            <div class="slide-item" *ngFor="let slide of slides; let i = index; trackBy: trackByIndex">
+              <img [src]="slide.image" class="slide-thumb" (error)="onImgError($event)">
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-bold truncate">{{ slide.text }}</p>
+                <p class="text-xs text-gray-500 truncate">{{ slide.linkProduct }}</p>
+              </div>
+              <div class="flex gap-1">
+                <button class="btn-edit-small" (click)="openEditSlideModal(i)">✏️</button>
+                <button class="btn-delete-small" (click)="deleteSlide(i)">🗑️</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 mb-4 flex-wrap">
+          <button [class.btn-primary]="adminTab() === 'dashboard'"
+                  [class.btn-outline]="adminTab() !== 'dashboard'"
+                  class="px-4 py-2 rounded-lg text-sm"
+                  (click)="switchAdminTab('dashboard')">📊 Dashboard</button>
+          <button [class.btn-primary]="adminTab() === 'productos'"
+                  [class.btn-outline]="adminTab() !== 'productos'"
+                  class="px-4 py-2 rounded-lg text-sm"
+                  (click)="switchAdminTab('productos')">📦 Productos</button>
+          <button [class.btn-primary]="adminTab() === 'combos'"
+                  [class.btn-outline]="adminTab() !== 'combos'"
+                  class="px-4 py-2 rounded-lg text-sm"
+                  (click)="switchAdminTab('combos')">🎁 Combos/Promos</button>
+          <button [class.btn-primary]="adminTab() === 'pedidos'"
+                  [class.btn-outline]="adminTab() !== 'pedidos'"
+                  class="px-4 py-2 rounded-lg text-sm"
+                  (click)="switchAdminTab('pedidos')">🧾 Pedidos</button>
+        </div>
+
+        <!-- Tab Dashboard -->
+        <div *ngIf="adminTab() === 'dashboard'" class="luxury-card p-5">
+          <h3 class="text-lg font-bold mb-4">Resumen profesional</h3>
+          <div class="admin-stats-grid mb-5">
+            <div class="admin-stat-card"><span>📦</span><strong>{{ totalProducts }}</strong><small>Productos</small></div>
+            <div class="admin-stat-card"><span>🧾</span><strong>{{ orders.length }}</strong><small>Pedidos</small></div>
+            <div class="admin-stat-card"><span>⏳</span><strong>{{ pendingOrders }}</strong><small>En proceso</small></div>
+            <div class="admin-stat-card"><span>💰</span><strong>${{ formatPrice(monthSales) }}</strong><small>Ventas del mes</small></div>
+          </div>
+          <div class="space-y-4">
+            <div *ngFor="let cat of productService.fixedCategories; trackBy: trackByCategory">
+              <div class="flex justify-between mb-1 text-sm">
+                <span>{{ getCategoryIcon(cat) }} {{ cat }}</span>
+                <span>{{ getProductsForCategory(cat).length }} productos</span>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" [style.width]="(getProductsForCategory(cat).length * 10) + '%'"></div></div>
+            </div>
+          </div>
+
+          <!-- Categorías dinámicas -->
+          <div class="mt-5 pt-4 border-t">
+            <h4 class="text-base font-bold gradient-text mb-3">🏷️ Categorías de Temporada</h4>
+            <div class="flex flex-wrap gap-2 mb-3">
+              <div class="category-chip" *ngFor="let cat of dynamicCategories; trackBy: trackByCategory">
+                <span>🏷️ {{ cat }}</span>
+                <button class="remove-cat-btn" (click)="deleteCategory(cat)">✖</button>
+              </div>
+              <p *ngIf="dynamicCategories.length === 0" class="text-xs text-gray-500">
+                No hay categorías adicionales aún.
+              </p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <input type="text" [(ngModel)]="newCategoryName" placeholder="Ej: San Valentín, Navidad..."
+                     class="flex-1 border rounded-lg px-3 py-2 text-sm" (keyup.enter)="addCategory()">
+              <button class="btn-success px-4 py-2 rounded-lg text-sm" (click)="addCategory()">➕ Crear Categoría</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab Productos -->
+        <div *ngIf="adminTab() === 'productos'" class="luxury-card p-5">
+          <h3 class="text-lg font-bold mb-3">Lista de Productos</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead><tr class="border-b">
+                <th class="py-1 px-2 text-left">Producto</th>
+                <th class="py-1 px-2 text-left">Categoría</th>
+                <th class="py-1 px-2 text-left">Precio</th>
+                <th class="py-1 px-2 text-left">Acciones</th>
+              </tr></thead>
+              <tbody>
+                <tr *ngFor="let p of productService.allProducts; trackBy: trackByProduct" class="border-b">
+                  <td class="py-1 px-2 text-xs">{{ p.name }}</td>
+                  <td class="py-1 px-2 text-xs">{{ p.category }}</td>
+                  <td class="py-1 px-2 text-xs font-bold text-pink-600">${{ p.price }}</td>
+                  <td class="py-1 px-2 flex gap-2">
+                    <button class="text-blue-500 text-xs hover:underline"
+                            (click)="openEditModal(p.id, p.category || '')">Editar</button>
+                    <button class="text-red-500 text-xs hover:underline"
+                            (click)="deleteProduct(p.id, p.category || '')">Eliminar</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mt-4 text-center">
+            <button class="btn-success px-5 py-2 rounded-lg text-sm" (click)="openAddModal()">➕ Agregar Producto</button>
+          </div>
+        </div>
+
+        <!-- Tab Combos -->
+
+        <!-- Tab Pedidos -->
+        <div *ngIf="adminTab() === 'pedidos'" class="luxury-card p-5">
+          <div class="flex justify-between items-center gap-3 flex-wrap mb-4">
+            <div>
+              <h3 class="text-lg font-bold">Historial de Pedidos</h3>
+              <p class="text-xs text-gray-500">Pedidos guardados desde el carrito y enviados por WhatsApp.</p>
+            </div>
+            <span class="badge">{{ orders.length }} pedidos</span>
+          </div>
+
+          <p *ngIf="orders.length === 0" class="text-sm text-gray-500">Todavía no hay pedidos guardados.</p>
+
+          <div class="orders-list" *ngIf="orders.length > 0">
+            <div class="order-card" *ngFor="let order of orders">
+              <div class="order-card-head">
+                <div>
+                  <strong>#{{ order.orderNumber || order.id }}</strong>
+                  <p>{{ formatDate(order.createdAt) }} · {{ order.username || 'Cliente' }}</p>
+                  <small>{{ order.email }}</small>
+                </div>
+                <span class="order-status">{{ order.status }}</span>
+              </div>
+              <p class="order-items">{{ itemsSummary(order) }}</p>
+              <div class="order-card-foot">
+                <strong>Total: ${{ formatPrice(order.total) }}</strong>
+                <select [ngModel]="order.status" (ngModelChange)="updateOrderStatus(order, $event)" class="order-select">
+                  <option *ngFor="let status of orderStatuses" [ngValue]="status">{{ status }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="adminTab() === 'combos'" class="luxury-card p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold">Combos y Promociones</h3>
+            <button class="btn-success px-4 py-2 rounded-lg text-sm" (click)="openAddComboModal()">➕ Nueva Promoción</button>
+          </div>
+          <div *ngIf="combos.length === 0" class="text-center text-gray-500 py-6 text-sm">
+            No hay promociones. ¡Agrega la primera!
+          </div>
+          <div class="space-y-3">
+            <div class="combo-admin-row" *ngFor="let combo of combos; trackBy: trackByCombo">
+              <img [src]="combo.image" class="slide-thumb" (error)="onImgError($event)">
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-bold text-gray-800">{{ combo.name }}</p>
+                <p class="text-xs text-gray-500">{{ combo.description }}</p>
+                <div class="flex gap-2 mt-1 items-center">
+                  <span class="badge" style="font-size:0.6rem">{{ combo.badge }}</span>
+                  <span class="price-tag" style="font-size:0.7rem">{{ combo.price }}</span>
+                </div>
+              </div>
+              <div class="flex gap-1 flex-shrink-0">
+                <button class="btn-edit-small" (click)="openEditComboModal(combo)">✏️ Editar</button>
+                <button class="btn-delete-small" (click)="deleteCombo(combo.id)">🗑️</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- FOOTER (solo en home y categoría, no en admin) -->
+    <footer class="store-footer" *ngIf="activePage() !== 'admin'">
+      <div class="content-wrapper py-5">
+        <div class="grid md:grid-cols-4 gap-5">
+          <div>
+            <div class="flex items-center gap-2 mb-2">
+              <div class="logo-circle-sm"><img [src]="logoUrl" alt="Logo" (error)="onImgError($event)"></div>
+              <h3 class="text-base font-bold gradient-text">Manu Manu</h3>
+            </div>
+            <p class="info-text">💬 WhatsApp: <strong>0986716189</strong></p>
+            <p class="info-text">✉️ manu.manu.art&#64;gmail.com</p>
+          </div>
+          <div>
+            <h4 class="footer-title">⏰ HORARIOS</h4>
+            <p class="info-text">Lun-Vie: 9-18hs</p>
+            <p class="info-text">Sáb: 10-16hs</p>
+          </div>
+          <div>
+            <h4 class="footer-title">📱 REDES</h4>
+            <a class="footer-link" href="https://instagram.com/" target="_blank">📷 Instagram</a>
+            <a class="footer-link mt-1 block" (click)="openWhatsApp()">💬 WhatsApp</a>
+          </div>
+          <div>
+            <h4 class="footer-title">⚡ ENLACES</h4>
+            <a class="footer-link" (click)="goToHome()">🏠 Inicio</a>
+            <a class="footer-link mt-1 block" (click)="scrollToSection('promociones')">🎉 Promos</a>
+            <a *ngIf="isAdmin" class="footer-link mt-1 block" (click)="goToAdmin()">⚙️ Admin</a>
+          </div>
+        </div>
+        <div class="divider my-4"></div>
+        <div class="text-center text-gray-500 text-xs">© 2024 Manu Manu by Karen Torres</div>
+      </div>
+    </footer>
+
+  </div>
+</div>
+
+<!-- Flotantes -->
+<button class="floating-whatsapp btn-primary" (click)="openWhatsApp()">💬</button>
+<button *ngIf="isAdmin && activePage() === 'category'" class="floating-add-product" (click)="openAddModal()">➕</button>
+
+<!-- MODAL AGREGAR PRODUCTO -->
+<div class="modal-backdrop" [class.active]="showAddModal()" (click)="closeAddModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3 class="text-xl font-bold gradient-text mb-3">➕ Agregar Producto</h3>
+    <label class="modal-label">Nombre *</label>
+    <input type="text" [(ngModel)]="newProductName" placeholder="Ej: Rosa Eterna Premium">
+    <label class="modal-label">Precio ($) *</label>
+    <input type="number" step="0.01" [(ngModel)]="newProductPrice" placeholder="0.00">
+    <label class="modal-label">Categoría *</label>
+    <select [(ngModel)]="newProductCategory">
+      <option *ngFor="let cat of allCategories" [value]="cat">{{ cat }}</option>
+    </select>
+    <label class="modal-label">Descripción</label>
+    <textarea [(ngModel)]="newProductDescription" rows="2" placeholder="Describe tu producto..."></textarea>
+    <label class="modal-label">Imagen</label>
+    <input type="file" accept="image/*" (change)="onNewProductImage($event)">
+    <img *ngIf="newProductImagePreview" [src]="newProductImagePreview" class="image-preview">
+    <div class="flex gap-3 mt-3">
+      <button class="btn-primary px-5 py-2 rounded-lg flex-1" (click)="saveNewProduct()">✅ Guardar</button>
+      <button class="btn-outline px-5 py-2 rounded-lg" (click)="closeAddModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR PRODUCTO -->
+<div class="modal-backdrop" [class.active]="showEditModal()" (click)="closeEditModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3 class="text-xl font-bold gradient-text mb-3">✏️ Editar Producto</h3>
+    <label class="modal-label">Nombre</label>
+    <input type="text" [(ngModel)]="editName">
+    <label class="modal-label">Precio ($)</label>
+    <input type="number" step="0.01" [(ngModel)]="editPrice">
+    <label class="modal-label">Descripción</label>
+    <textarea [(ngModel)]="editDescription" rows="2"></textarea>
+    <label class="modal-label">Imagen</label>
+    <input type="file" accept="image/*" (change)="onEditProductImage($event)">
+    <img *ngIf="editImagePreview" [src]="editImagePreview" class="image-preview">
+    <label class="modal-label">Categoría</label>
+    <select [(ngModel)]="editCategory">
+      <option *ngFor="let cat of allCategories" [value]="cat">{{ cat }}</option>
+    </select>
+    <div class="flex gap-3 mt-4">
+      <button class="btn-primary px-5 py-2 rounded-lg flex-1" (click)="saveEditedProduct()">💾 Guardar</button>
+      <button class="btn-outline px-5 py-2 rounded-lg" (click)="closeEditModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR SLIDE -->
+<div class="modal-backdrop" [class.active]="showSlideModal()" (click)="closeSlideModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3 class="text-xl font-bold gradient-text mb-3">🖼️ Editar Slide</h3>
+    <label class="modal-label">Imagen del slide *</label>
+    <label class="upload-btn-label">
+      📸 Subir imagen desde tu dispositivo
+      <input type="file" accept="image/*" style="display:none" (change)="onSlideImageUpload($event)">
+    </label>
+    <div *ngIf="editSlideImagePreview || editSlideImage" class="mt-2 mb-3">
+      <img [src]="editSlideImagePreview || editSlideImage" class="slide-preview-img" (error)="onImgError($event)">
+    </div>
+    <label class="modal-label">Texto promocional *</label>
+    <input type="text" [(ngModel)]="editSlideText" placeholder="Ej: 🌸 DÍA DE LA MADRE - 15% OFF">
+    <label class="modal-label">Producto relacionado (para WhatsApp)</label>
+    <input type="text" [(ngModel)]="editSlideLink" placeholder="Ej: Promoción Día de la Madre">
+    <div class="flex gap-3 mt-4">
+      <button class="btn-primary px-5 py-2 rounded-lg flex-1" (click)="saveSlide()">💾 Guardar</button>
+      <button class="btn-outline px-5 py-2 rounded-lg" (click)="closeSlideModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AGREGAR SLIDE -->
+<div class="modal-backdrop" [class.active]="showAddSlideModal()" (click)="closeAddSlideModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3 class="text-xl font-bold gradient-text mb-3">➕ Nuevo Slide del Carrusel</h3>
+    <label class="modal-label">Imagen del slide *</label>
+    <label class="upload-btn-label">
+      📸 Subir imagen desde tu dispositivo
+      <input type="file" accept="image/*" style="display:none" (change)="onNewSlideImage($event)">
+    </label>
+    <img *ngIf="newSlideImagePreview" [src]="newSlideImagePreview" class="slide-preview-img mt-2">
+    <label class="modal-label mt-3">Texto promocional *</label>
+    <input type="text" [(ngModel)]="newSlideText" placeholder="Ej: 🎄 NAVIDAD - 20% OFF">
+    <label class="modal-label">Producto relacionado (para WhatsApp)</label>
+    <input type="text" [(ngModel)]="newSlideLink" placeholder="Ej: Combo Navidad">
+    <div class="flex gap-3 mt-4">
+      <button class="btn-primary px-5 py-2 rounded-lg flex-1" (click)="saveNewSlide()">✅ Agregar Slide</button>
+      <button class="btn-outline px-5 py-2 rounded-lg" (click)="closeAddSlideModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AGREGAR COMBO -->
+<div class="modal-backdrop" [class.active]="showAddComboModal()" (click)="closeAddComboModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3 class="text-xl font-bold gradient-text mb-3">🎁 Nueva Promoción</h3>
+    <label class="modal-label">Marca / Etiqueta superior</label>
+    <input type="text" [(ngModel)]="newComboBrand" placeholder="Ej: Manu Manu">
+    <label class="modal-label">Nombre *</label>
+    <input type="text" [(ngModel)]="newComboName" placeholder="Ej: Combo Día de la Madre">
+    <label class="modal-label">Precio regular *</label>
+    <input type="text" [(ngModel)]="newComboPrice" placeholder="Ej: $25.99 o -20% OFF">
+    <label class="modal-label">Precio especial (opcional)</label>
+    <input type="text" [(ngModel)]="newComboSpecialPrice" placeholder="Ej: $19.99">
+    <label class="modal-label">Descripción</label>
+    <textarea [(ngModel)]="newComboDescription" rows="2" placeholder="Ej: Flores + tarjeta + caja sorpresa"></textarea>
+    <label class="modal-label">Etiqueta (badge)</label>
+    <input type="text" [(ngModel)]="newComboBadge" placeholder="Ej: Bestseller, Popular, Nuevo...">
+    <label class="modal-label">Texto del botón</label>
+    <input type="text" [(ngModel)]="newComboButtonLabel" placeholder="Ej: Pedir Ahora, Activar...">
+    <label class="modal-label">Imagen</label>
+    <input type="file" accept="image/*" (change)="onNewComboImage($event)">
+    <img *ngIf="newComboImagePreview" [src]="newComboImagePreview" class="image-preview">
+    <div class="flex gap-3 mt-3">
+      <button class="btn-primary px-5 py-2 rounded-lg flex-1" (click)="saveNewCombo()">✅ Guardar</button>
+      <button class="btn-outline px-5 py-2 rounded-lg" (click)="closeAddComboModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR COMBO -->
+<div class="modal-backdrop" [class.active]="showEditComboModal()" (click)="closeEditComboModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3 class="text-xl font-bold gradient-text mb-3">✏️ Editar Promoción</h3>
+    <label class="modal-label">Marca / Etiqueta superior</label>
+    <input type="text" [(ngModel)]="editComboBrand" placeholder="Ej: Manu Manu">
+    <label class="modal-label">Nombre</label>
+    <input type="text" [(ngModel)]="editComboName">
+    <label class="modal-label">Precio regular</label>
+    <input type="text" [(ngModel)]="editComboPrice">
+    <label class="modal-label">Precio especial (opcional)</label>
+    <input type="text" [(ngModel)]="editComboSpecialPrice" placeholder="Ej: $19.99">
+    <label class="modal-label">Descripción</label>
+    <textarea [(ngModel)]="editComboDescription" rows="2"></textarea>
+    <label class="modal-label">Etiqueta (badge)</label>
+    <input type="text" [(ngModel)]="editComboBadge">
+    <label class="modal-label">Texto del botón</label>
+    <input type="text" [(ngModel)]="editComboButtonLabel">
+    <label class="modal-label">Imagen</label>
+    <input type="file" accept="image/*" (change)="onEditComboImage($event)">
+    <img *ngIf="editComboImagePreview" [src]="editComboImagePreview" class="image-preview">
+    <div class="flex gap-3 mt-4">
+      <button class="btn-primary px-5 py-2 rounded-lg flex-1" (click)="saveEditedCombo()">💾 Guardar</button>
+      <button class="btn-outline px-5 py-2 rounded-lg" (click)="closeEditComboModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR BANNER LATERAL -->
+<div class="modal-backdrop" [class.active]="showBannerModal()" (click)="closeBannerModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3 class="text-xl font-bold gradient-text mb-3">🖼️ Banner Destacado</h3>
+    <label class="modal-label">Título *</label>
+    <input type="text" [(ngModel)]="editBannerTitle" placeholder="Ej: VINOS TINTOS, NUEVA COLECCIÓN...">
+    <label class="modal-label">Texto del botón</label>
+    <input type="text" [(ngModel)]="editBannerButtonLabel" placeholder="Ej: VER TODO">
+    <label class="modal-label">Imagen de fondo</label>
+    <label class="upload-btn-label">
+      📸 Subir imagen
+      <input type="file" accept="image/*" style="display:none" (change)="onBannerImage($event)">
+    </label>
+    <img *ngIf="editBannerImagePreview" [src]="editBannerImagePreview" class="slide-preview-img mt-2">
+    <div class="flex gap-3 mt-4">
+      <button class="btn-primary px-5 py-2 rounded-lg flex-1" (click)="saveBanner()">💾 Guardar</button>
+      <button class="btn-outline px-5 py-2 rounded-lg" (click)="closeBannerModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AGREGAR BANNER NUEVO -->
+<div class="modal-backdrop" [class.active]="showAddBannerModal()" (click)="closeAddBannerModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3 class="text-xl font-bold gradient-text mb-3">➕ Nuevo Banner Destacado</h3>
+    <label class="modal-label">Título *</label>
+    <input type="text" [(ngModel)]="newBannerTitle" placeholder="Ej: VINOS TINTOS, NAVIDAD...">
+    <label class="modal-label">Texto del botón</label>
+    <input type="text" [(ngModel)]="newBannerButtonLabel" placeholder="Ej: VER TODO">
+    <label class="modal-label">Imagen de fondo *</label>
+    <label class="upload-btn-label">
+      📸 Subir imagen
+      <input type="file" accept="image/*" style="display:none" (change)="onNewBannerImage($event)">
+    </label>
+    <img *ngIf="newBannerImagePreview" [src]="newBannerImagePreview" class="slide-preview-img mt-2">
+    <div class="flex gap-3 mt-4">
+      <button class="btn-primary px-5 py-2 rounded-lg flex-1" (click)="saveNewBanner()">✅ Agregar</button>
+      <button class="btn-outline px-5 py-2 rounded-lg" (click)="closeAddBannerModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR ANUNCIO SUPERIOR -->
+<div class="modal-backdrop" [class.active]="showAnnouncementModal()" (click)="closeAnnouncementModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3 class="text-xl font-bold gradient-text mb-3">📣 Anuncio Superior</h3>
+    <label class="modal-label">Texto del anuncio *</label>
+    <input type="text" [(ngModel)]="editAnnouncementText" placeholder="Ej: DISFRUTA TUS REGALOS CON DELIVERY GRATIS">
+    <div class="flex gap-3 mt-4">
+      <button class="btn-primary px-5 py-2 rounded-lg flex-1" (click)="saveAnnouncement()">💾 Guardar</button>
+      <button class="btn-outline px-5 py-2 rounded-lg" (click)="closeAnnouncementModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+<button *ngIf="!isAdmin" class="floating-cart-btn" (click)="toggleCart()">
+  🛒
+  <span *ngIf="cartCount > 0">{{ cartCount }}</span>
+</button>
+
+<div class="cart-mini-panel" *ngIf="showCart()">
+  <div class="cart-mini-header">
+    <h3>🛒 Mi carrito</h3>
+    <button (click)="toggleCart()">✕</button>
+  </div>
+
+  <p *ngIf="cartItems.length === 0" class="cart-empty-text">
+    Tu carrito está vacío.
+  </p>
+
+  <div *ngFor="let item of cartItems" class="cart-mini-item">
+    <img [src]="item.image" (error)="onImgError($event)">
+    <div>
+      <strong>{{ item.name }}</strong>
+      <p>Cantidad: {{ item.quantity }}</p>
+      <span>${{ formatPrice(item.price * item.quantity) }}</span>
+    </div>
+    <button (click)="removeFromCart(item.id)">🗑️</button>
+  </div>
+
+  <div *ngIf="cartItems.length > 0" class="cart-mini-footer">
+    <strong>Total: ${{ formatPrice(cartTotal) }}</strong>
+    <button class="btn-primary w-full rounded-lg py-2 mt-2" (click)="checkout()">
+      Finalizar compra
+    </button>
+  </div>
+</div>
